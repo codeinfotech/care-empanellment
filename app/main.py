@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth, contracts, hospitals
+from app.api.routes import ai_assistant, auth, contracts, hospitals
 from app.db.models import Base
 from app.db.session import engine
 
@@ -28,3 +28,4 @@ app.add_middleware(
 app.include_router(auth.router, prefix="/auth")
 app.include_router(hospitals.router, prefix="/hospitals")
 app.include_router(contracts.router, prefix="/contracts")
+app.include_router(ai_assistant.router, prefix="/ai")
