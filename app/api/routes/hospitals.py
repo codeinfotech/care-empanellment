@@ -9,17 +9,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.security import get_current_user
 from app.crud.crud_contract import create_contract, get_contracts_for_hospital
 from app.crud.crud_hospital import (
+    bulk_update_hospitals,
     create_hospital,
     create_specialty,
     deempanel_hospital,
+    get_audit_logs,
     get_hospital,
     get_hospitals,
+    get_specialties,
     update_hospital,
 )
 from app.db.models import HospitalStatus, User
 from app.db.session import get_db
 from app.schemas.contract import ContractCreate, ContractResponse
 from app.schemas.hospital import (
+    AuditLogResponse,
+    BulkHospitalUpdate,
     HospitalCreate,
     HospitalResponse,
     HospitalUpdate,
@@ -81,6 +86,16 @@ async def get_hospital_route(
     return hospital
 
 
+@router.patch("/bulk")
+async def bulk_update_hospitals_route(
+    data: BulkHospitalUpdate,
+    db: Annotated[AsyncSession, Depends(get_db)] = None,
+    current_user: Annotated[User, Depends(get_current_user)] = None,
+):
+    updated = await bulk_update_hospitals(db, data, updated_by=current_user.email)
+    return {"updated": updated}
+
+
 @router.patch("/{hospital_id}", response_model=HospitalResponse)
 async def update_hospital_route(
     hospital_id: uuid.UUID,
@@ -130,6 +145,30 @@ async def list_contracts(
     if hospital is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Hospital not found")
     return await get_contracts_for_hospital(db, hospital_id)
+
+
+@router.get("/{hospital_id}/specialties", response_model=list[SpecialtyResponse])
+async def list_specialties(
+    hospital_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db)] = None,
+    _: Annotated[User, Depends(get_current_user)] = None,
+):
+    hospital = await get_hospital(db, hospital_id)
+    if hospital is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Hospital not found")
+    return await get_specialties(db, hospital_id)
+
+
+@router.get("/{hospital_id}/audit-logs", response_model=list[AuditLogResponse])
+async def list_audit_logs(
+    hospital_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db)] = None,
+    _: Annotated[User, Depends(get_current_user)] = None,
+):
+    hospital = await get_hospital(db, hospital_id)
+    if hospital is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Hospital not found")
+    return await get_audit_logs(db, hospital_id)
 
 
 @router.post("/{hospital_id}/contracts", status_code=status.HTTP_201_CREATED, response_model=ContractResponse)

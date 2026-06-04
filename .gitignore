@@ -1,0 +1,26 @@
+# ── Python ──
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# ── Secrets / environment ──
+.env
+.env.*
+!.env.example
+
+# ── Local database ──
+*.db
+*.sqlite3
+
+# ── Node / frontend build ──
+node_modules/
+dist/
+
+# ── OS / editor cruft ──
+.DS_Store
+*.swp
+.idea/
+.vscode/

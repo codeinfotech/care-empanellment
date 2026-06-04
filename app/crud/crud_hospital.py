@@ -1,11 +1,11 @@
 import uuid
 from typing import Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import desc, func, select, update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import AuditLog, Hospital, HospitalStatus, Specialty
-from app.schemas.hospital import HospitalCreate, HospitalUpdate
+from app.schemas.hospital import BulkHospitalUpdate, HospitalCreate, HospitalUpdate
 
 
 async def create_hospital(db: AsyncSession, data: HospitalCreate, created_by: str) -> Hospital:
@@ -109,3 +109,50 @@ async def create_specialty(db: AsyncSession, hospital_id: uuid.UUID, name: str) 
     await db.commit()
     await db.refresh(specialty)
     return specialty
+
+
+async def get_specialties(db: AsyncSession, hospital_id: uuid.UUID) -> list[Specialty]:
+    result = await db.execute(
+        select(Specialty)
+        .where(Specialty.hospital_id == hospital_id)
+        .order_by(Specialty.created_at)
+    )
+    return list(result.scalars().all())
+
+
+async def get_audit_logs(db: AsyncSession, hospital_id: uuid.UUID) -> list[AuditLog]:
+    result = await db.execute(
+        select(AuditLog)
+        .where(AuditLog.hospital_id == hospital_id)
+        .order_by(desc(AuditLog.created_at))
+        .limit(50)
+    )
+    return list(result.scalars().all())
+
+
+async def bulk_update_hospitals(
+    db: AsyncSession,
+    data: BulkHospitalUpdate,
+    updated_by: str,
+) -> int:
+    fields = {k: v for k, v in data.model_dump(exclude={"hospital_ids"}).items() if v is not None}
+    if not fields or not data.hospital_ids:
+        return 0
+
+    await db.execute(
+        sql_update(Hospital)
+        .where(Hospital.id.in_(data.hospital_ids))
+        .values(**fields)
+    )
+
+    note = ", ".join(f"{k}={v}" for k, v in fields.items())
+    for hospital_id in data.hospital_ids:
+        db.add(AuditLog(
+            hospital_id=hospital_id,
+            action="bulk_updated",
+            changed_by=updated_by,
+            note=note,
+        ))
+
+    await db.commit()
+    return len(data.hospital_ids)

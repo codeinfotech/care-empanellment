@@ -1,9 +1,12 @@
+from dotenv import load_dotenv
+load_dotenv()
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import ai_assistant, auth, contracts, hospitals
+from app.api.routes import ai_assistant, auth, contracts, documents, hospitals
 from app.db.models import Base
 from app.db.session import engine
 
@@ -29,3 +32,4 @@ app.include_router(auth.router, prefix="/auth")
 app.include_router(hospitals.router, prefix="/hospitals")
 app.include_router(contracts.router, prefix="/contracts")
 app.include_router(ai_assistant.router, prefix="/ai")
+app.include_router(documents.router, prefix="/documents")
