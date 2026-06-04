@@ -31,12 +31,19 @@ pip install -r requirements.txt
 python scripts/seed_user.py        # first run only — creates admin@care.com / admin123
 uvicorn app.main:app --reload      # http://127.0.0.1:8000
 ```
-For local (zero-API) knowledge answers, install the Ollama runtime and pull the model:
+For local (zero-API) knowledge answers you need Ollama. The current Ollama
+requires macOS 14 (Sonoma); this machine is Ventura 13, so the cask fails — use
+the last Ventura-compatible release, v0.12.3, as a headless binary:
 ```bash
-brew install --cask ollama         # prebuilt cask, no source build
-open -a Ollama                     # start the runtime
-ollama pull llama3.2:3b
+curl -L https://github.com/ollama/ollama/releases/download/v0.12.3/ollama-darwin.tgz -o /tmp/ollama.tgz
+mkdir -p ~/.ollama-bin && tar -xzf /tmp/ollama.tgz -C ~/.ollama-bin
+arch -arm64 ~/.ollama-bin/ollama serve            # native arm64 + Metal GPU; leave running
+# then, in another shell:
+arch -arm64 ~/.ollama-bin/ollama pull llama3.2:3b
 ```
+A LaunchAgent at `~/Library/LaunchAgents/com.ollama.serve.plist` auto-starts the
+server at login, so you don't have to run `serve` by hand. Don't let Ollama
+update past 0.12.3 (newer builds are Sonoma-only).
 Frontend: `cd frontend && npm install && npm run dev`.
 
 ## Environment note (this machine)
