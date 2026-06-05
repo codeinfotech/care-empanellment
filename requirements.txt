@@ -11,9 +11,22 @@ python-multipart==0.0.12
 redis==5.1.0
 httpx==0.27.0
 python-dotenv==1.0.1
-# Document OCR. We shell out to the `tesseract` binary directly (the only
-# non-pip dep): on macOS run `brew install tesseract`. pypdfium2 rasterises
-# scanned PDFs with a bundled binary, so no Poppler/system install is required.
+# Local LLM client — talks to the Ollama runtime (a separate native app) for
+# zero-API knowledge answers. Install the app, then `ollama pull llama3.2:3b`.
+ollama==0.6.2
+# ── Document OCR ──
+# Primary: EasyOCR (deep-learning; far better than Tesseract on messy/skewed
+# scans). It pulls torch + opencv, both pinned to the last versions that ship
+# x86_64-macOS wheels — this machine's Python is x86_64 (see project notes) and
+# newer releases are sdist-only, i.e. a source build the toolchain here can't do.
+# Fallback: the `tesseract` binary via stdin (brew install tesseract) when
+# EasyOCR can't initialise. pdfplumber reads digital PDFs; pypdfium2 (bundled
+# binary) rasterises scanned PDFs — no Poppler/system install required.
+easyocr==1.7.2
+opencv-python-headless==4.9.0.80
+torch==2.2.2
+torchvision==0.17.2
+numpy<2  # torch 2.2.2 is built against numpy 1.x; numpy 2.x breaks its ABI
 pdfplumber==0.11.4
 Pillow==10.4.0
 pypdfium2==5.9.0
