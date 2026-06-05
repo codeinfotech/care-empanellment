@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { logout } from '../api/client'
-import ChatBot from './ChatBot'
+import MiloChatBot from './milo/MiloChatBot'
 
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: '⊞' },
@@ -67,7 +67,7 @@ export default function Layout() {
         </main>
       </div>
 
-      <ChatBot />
+      <MiloChatBot />
     </div>
   )
 }
